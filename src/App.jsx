@@ -125,7 +125,7 @@ export default function App() {
             </CurriculumRoute>
           } 
         />
-        <Route path="*" element={<Navigate to="/curriculum" replace />} />
+        <Route path="*" element={<Navigate to="/auth" replace />} />
       </Routes>
     </BrowserRouter>
   );

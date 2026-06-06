@@ -559,10 +559,11 @@ const LayersIcon = () => (
 );
 
 export function SkillPilotAuth() {
-  const { 
-    signInWithGoogle, 
-    loginWithEmail, 
-    signUpWithEmail 
+  const {
+    signInWithGoogle,
+    loginWithEmail,
+    signUpWithEmail,
+    isOnboardingComplete,
   } = useAuth();
   const navigate = useNavigate();
 
@@ -631,15 +632,31 @@ export function SkillPilotAuth() {
     setError("");
   };
 
+  // After any successful auth, route based on onboarding status
+  const routeAfterAuth = (isNewUser = false) => {
+    if (isNewUser || !isOnboardingComplete) {
+      navigate("/onboarding", { replace: true });
+    } else {
+      navigate("/curriculum", { replace: true });
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setLoading(true);
     setError("");
     try {
-      await signInWithGoogle();
-      toast.success("Login successful");
-      navigate("/curriculum");
+      const firebaseUser = await signInWithGoogle();
+      toast.success("Welcome back! 🚀");
+      // Check if this user has completed onboarding via localStorage
+      const hasOnboarded =
+        localStorage.getItem(`onboarding_complete_${firebaseUser.uid}`) === "true";
+      if (hasOnboarded) {
+        navigate("/curriculum", { replace: true });
+      } else {
+        navigate("/onboarding", { replace: true });
+      }
     } catch (err) {
-      setError(err.message || "Failed to sign in with Google.");
+      if (err.message) setError(err.message); // empty message = user closed popup (silent)
     } finally {
       setLoading(false);
     }
@@ -652,39 +669,34 @@ export function SkillPilotAuth() {
 
     try {
       if (isSignin) {
-        if (!email || !password) {
-          throw new Error("Please fill in all fields.");
+        if (!email || !password) throw new Error("Please fill in your email and password.");
+        const firebaseUser = await loginWithEmail(email, password);
+        toast.success("Login successful! Welcome back 👋");
+        const hasOnboarded =
+          localStorage.getItem(`onboarding_complete_${firebaseUser.uid}`) === "true";
+        if (hasOnboarded) {
+          navigate("/curriculum", { replace: true });
+        } else {
+          navigate("/onboarding", { replace: true });
         }
-        await loginWithEmail(email, password);
-        toast.success("Login successful");
-        navigate("/curriculum");
       } else {
-        if (!email || !password || !firstName || !lastName) {
-          throw new Error("Please fill in all fields.");
-        }
-        if (!termsAccepted) {
-          throw new Error("You must agree to the Terms of Service.");
-        }
-        if (pwStrength.score < 3) {
-          throw new Error("Password strength must be at least Medium.");
-        }
-        const fullName = `${firstName} ${lastName}`;
+        // Sign Up
+        if (!firstName.trim()) throw new Error("Please enter your first name.");
+        if (!lastName.trim()) throw new Error("Please enter your last name.");
+        if (!email.trim()) throw new Error("Please enter a valid email address.");
+        if (!password) throw new Error("Please create a password.");
+        if (!termsAccepted) throw new Error("You must agree to the Terms of Service to continue.");
+        if (password.length < 6) throw new Error("Password must be at least 6 characters.");
+        if (pwStrength.score < 3) throw new Error("Please use a stronger password (Medium or above).");
+
+        const fullName = `${firstName.trim()} ${lastName.trim()}`;
         await signUpWithEmail(email, password, fullName);
-        toast.success("Account created successfully");
-        navigate("/curriculum");
+        toast.success("Account created! Let\'s set up your learning path 🎉");
+        // New users always go to onboarding
+        navigate("/onboarding", { replace: true });
       }
     } catch (err) {
-      let friendlyMessage = err.message;
-      if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
-        friendlyMessage = "Incorrect email address or password.";
-      } else if (err.code === "auth/user-not-found") {
-        friendlyMessage = "No account found with this email.";
-      } else if (err.code === "auth/email-already-in-use") {
-        friendlyMessage = "This email is already in use.";
-      } else if (err.code === "auth/weak-password") {
-        friendlyMessage = "Password should be at least 6 characters.";
-      }
-      setError(friendlyMessage);
+      if (err.message) setError(err.message);
     } finally {
       setLoading(false);
     }
