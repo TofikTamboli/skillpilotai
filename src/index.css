@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #fafafa;
+  --card-primary: #ffffff;
+  --card-secondary: #f1f1f1;
+  --accent-primary: #8357da;
+  --accent-hover: #6d49b6;
+  --border-primary: #e7e7e7;
+  --text-primary: #191919;
+  --text-secondary: #7f7f7f;
+}
+
+html.dark {
+  --bg-base: #0c1015;
+  --card-primary: #141a23;
+  --card-secondary: #19202b;
+  --accent-primary: #8357da;
+  --accent-hover: #6d49b6;
+  --border-primary: #2e3744;
+  --text-primary: #fafafa;
+  --text-secondary: #a9adb2;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+  }
+}
+
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6.5px;
+  height: 6.5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d4;
+  border-radius: 99px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #373737;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #adadad;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #545454;
+}
+
+/* Global Theme Transition */
+.theme-transition,
+.theme-transition * {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
